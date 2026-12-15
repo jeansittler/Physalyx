@@ -163,11 +163,30 @@ FTDI. Le workflow GitHub sert aux builds non signés de développement.
 
 La préparation des assets publics s'effectue localement après le build FTDI.
 Passer l'instantané signé à `scripts/prepare_release.py --promote-ftdi`,
-avec `--expected-sha256` relevé en sortie du build, `--sign-tool` et
+avec `--expected-sha256` relevé en sortie du build, `--sign-tool`,
+`--source-dossier` et
 `--artifacts` désignant un dossier neuf. Le script contrôle le rapport de tests,
 les preuves de distribution, la signature horodatée des composants et le SHA-256
 du candidat FTDI. Il copie les octets signés sous le nom public puis produit
 `update.json` et le fichier SHA-256 dans ce dossier local.
+
+Avant le tag et le téléversement, vérifier le dossier complet de sources
+avec la commande suivante. Elle exige le SHA-256 de l'installateur, celui de
+l'inventaire tiers du build et la couverture de chaque composant.
+
+```powershell
+python scripts/verify_release_sources.py <installateur> <third-party-inventory.json> <dossier.json>
+```
+
+Le dossier JSON contient `release`, `installer_sha256`,
+`runtime_audit_sha256`, `unresolved` et `components` indexé par nom. Chaque
+composant indique `provenance`, `obligations` et `files` avec `path`, `kind`
+et `sha256`. Les fichiers sont relatifs au dossier. Joindre les notices
+(`notice`), les sources (`source`) ou documenter une exemption applicable
+(`source_exemption`), puis joindre les recettes et correctifs nécessaires.
+Réutiliser les archives vérifiées par empreinte. Décrire dans les notes
+publiques l'accès gratuit aux sources exactes, et vérifier cet accès avant
+de promouvoir la release. Le contrôle automatique vérifie le dossier local.
 
 Vérifier l'installateur signé sur un poste ou une VM de test avec un compte
 utilisateur habituel. Sur un profil propre, vérifier le choix du dossier suivi

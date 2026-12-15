@@ -16,6 +16,7 @@ from physalix.release_notes import load_release_notes
 from physalix.updates import (
     Manifest, DISTRIBUTION_REPOSITORY_URL, sha256_file, version_tuple,
 )
+from scripts.verify_release_sources import verify as verify_release_sources
 
 
 def cumulative_notes(changelog):
@@ -58,7 +59,7 @@ def prepare(directory):
     return target
 
 
-def promote_ftdi(build_root, directory, sign_tool, expected_sha256):
+def promote_ftdi(build_root, directory, sign_tool, expected_sha256, source_dossier=None):
     """Require the output and evidence of the signed FTDI build before naming public assets."""
     build_root = build_root.resolve(strict=True)
     evidence = build_root / "artifacts"
@@ -87,6 +88,9 @@ def promote_ftdi(build_root, directory, sign_tool, expected_sha256):
     if (candidate.with_suffix(".exe.sha256").read_text(encoding="ascii").split()
             != [digest, candidate.name]):
         raise ValueError("Empreinte de sortie FTDI incohérente.")
+    if source_dossier is None:
+        raise ValueError("Dossier de sources tierces requis avant préparation des assets publics.")
+    verify_release_sources(candidate, evidence / "third-party-inventory.json", source_dossier)
     compile_logs = []
     for path in staging.glob("packaging-*/installer-compile.log"):
         raw = path.read_bytes()
@@ -137,12 +141,14 @@ if __name__ == "__main__":
     parser.add_argument("--promote-ftdi", type=Path, help="Instantané de compilation FTDI signé")
     parser.add_argument("--sign-tool", type=Path)
     parser.add_argument("--expected-sha256")
+    parser.add_argument("--source-dossier", type=Path)
     args = parser.parse_args()
     if (args.promote_ftdi is None or args.sign_tool is None
+            or args.source_dossier is None
             or not re.fullmatch(r"[a-fA-F0-9]{64}", args.expected_sha256 or "")
             or args.artifacts.resolve() == ROOT / "artifacts"):
         parser.exit(1, "Publication bloquée : fournir le candidat FTDI, SignTool et un dossier local neuf.\n")
     print(promote_ftdi(
         args.promote_ftdi, args.artifacts.resolve(), args.sign_tool.resolve(strict=True),
-        args.expected_sha256,
+        args.expected_sha256, args.source_dossier.resolve(strict=True),
     ))

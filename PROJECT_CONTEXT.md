@@ -902,6 +902,14 @@ checkpoint global de ce candidat restent à autoriser. Le bundle r4 1.10.1 sert 
 preuve historique. La version Windows et les notes intégrées de 1.10.2 exigent
 un nouveau bundle.
 
+Le candidat 1.10.2 signé a été validé sur le PC fixe. L'audit a vérifié les
+722 empreintes du bundle. Le dossier tiers lie libiconv, GCC et winpthread
+aux archives MSYS2 et les deux DLL OpenBLAS aux roues, recettes et commits
+correspondants. La DLL Universal CRT correspond au redistribuable x64 du
+SDK Microsoft identifié. Le vérificateur de conformité a validé le dossier
+local. Les deux archives de sources, conservées hors Git, sont destinées à
+la même page de publication que le binaire. Voir `RELEASE.md`.
+
 
 Firmware Arduino :
 

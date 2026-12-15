@@ -378,6 +378,7 @@ class SpectrophotometryTabTests(unittest.TestCase):
         )
         self.assertEqual(self.tab.kinetic_band_combo.currentData(), 6)
         self.assertEqual(self.tab.kinetic_duration_spin.value(), 15)
+        self.assertEqual(self.tab.kinetic_duration_spin.maximum(), 180)
         self.assertEqual(self.tab.kinetic_interval_combo.currentData(), 5)
         for width, height in ((1280, 800), (1366, 768), (1600, 900)):
             with self.subTest(size=(width, height)):
@@ -394,6 +395,40 @@ class SpectrophotometryTabTests(unittest.TestCase):
                     "Exporter le diagnostic",
                     [button.text() for button in self.tab.findChildren(QPushButton)],
                 )
+
+    def test_default_gain_is_16x_and_is_sent_to_controller(self):
+        self.assertIn("ATIME 100", self.tab.applied_values_label.text())
+        self.assertIn("gain 16×", self.tab.applied_values_label.text())
+        self.assertEqual(self.tab.gain_combo.currentData(), AS7341Gain.GAIN_16X)
+
+        self.connect_and_configure()
+
+        self.assertEqual(self.controller.configurations[-1].gain, AS7341Gain.GAIN_16X)
+
+    def test_kinetic_sleep_protection_lifecycle_and_failure(self):
+        inhibitor = Mock(active=False, error="")
+        inhibitor.acquire.return_value = True
+        inhibitor.release.return_value = True
+        self.tab.sleep_inhibitor = inhibitor
+        self.connect_and_configure()
+        self.calibrate()
+
+        self.start_kinetic()
+        inhibitor.acquire.assert_called_once_with()
+        self.assertFalse(self.tab.kinetic_sleep_status.isHidden())
+        self.tab.stop_kinetics()
+        inhibitor.release.assert_called()
+        self.assertTrue(self.tab.kinetic_sleep_status.isHidden())
+
+        self.controller.acknowledge_stop()
+        self.tab.new_kinetic_experiment()
+        inhibitor.reset_mock()
+        inhibitor.acquire.return_value = False
+        inhibitor.error = "API indisponible"
+        self.start_kinetic()
+        self.assertTrue(self.tab._kinetic_active)
+        self.assertTrue(self.tab.kinetic_sleep_status.isHidden())
+        self.assertIn("n'a pas pu être inhibée", self.tab.kinetic_action_status.text())
 
     def test_kinetic_start_requires_calibration(self):
         self.connect_and_configure()

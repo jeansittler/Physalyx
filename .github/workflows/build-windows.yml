@@ -50,7 +50,6 @@ jobs:
           path: |
             artifacts/Physalix-Setup-*.exe
             artifacts/Physalix-Setup-*.exe.sha256
-            artifacts/update.json
             artifacts/bundle-manifest.json
             artifacts/third-party-inventory.json
             artifacts/distribution-check.json

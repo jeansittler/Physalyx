@@ -25,6 +25,7 @@ from physalix.spectrophotometry_beer_lambert import (
 )
 from physalix.spectrophotometry_kinetics import (
     KINETIC_INTERVALS_SECONDS,
+    MAX_KINETIC_DURATION_SECONDS,
     KineticExperiment,
     KineticPoint,
 )
@@ -294,7 +295,10 @@ def _experiment_from_state(state, calibrations):
             state["calibration_reference_id"], "Référence cinétique"
         )
         calibration = calibrations[reference_id]
-        duration = _integer(state["duration_seconds"], "Durée cinétique", 60, 1800)
+        duration = _integer(
+            state["duration_seconds"], "Durée cinétique", 60,
+            MAX_KINETIC_DURATION_SECONDS,
+        )
         interval = _integer(state["interval_seconds"], "Intervalle cinétique")
         if interval not in KINETIC_INTERVALS_SECONDS:
             raise ValueError("Intervalle cinétique non pris en charge.")
@@ -594,7 +598,7 @@ def restore_spectrophotometry(tab, saved, column_count):
         tab.kinetic_band_combo.findData(kinetic_band)
     )
     duration = _integer(
-        kinetics.get("duration_minutes", 15), "Durée cinétique", 1, 30
+        kinetics.get("duration_minutes", 15), "Durée cinétique", 1, 180
     )
     interval = _integer(
         kinetics.get("interval_seconds", 5), "Intervalle cinétique"

@@ -225,6 +225,41 @@ Le workflow matériel reste explicite : connexion, noir, blanc, échantillon, an
 et transfert. L'installation du firmware est une action utilisateur distincte ; elle
 n'est jamais automatique.
 
+### Diagnostic USB Windows
+
+Le 8 décembre 2026, un PC Windows 11 d'élève affichait « FT232R USB UART »
+dans « Autres périphériques », sans port COM. L'installation manuelle du CDM
+VCP officiel 2.12.36.4 a rétabli le port et le fonctionnement du spectrophotomètre.
+
+Spectrophotométrie et Acquisition Arduino partagent un diagnostic Configuration
+Manager en arrière-plan, déclenché avec « Actualiser ». Il lit les périphériques
+présents, leurs identifiants, leur état Windows et leur port éventuel. Le code 28
+sur l'identifiant USB 0403:6001 (ou son nœud FTDIBUS) propose l'aide FTDI.
+Les autres erreurs sont indiquées par leur code Windows. L'identifiant USB
+n'atteste ni l'authenticité de la puce ni le modèle de l'appareil. La sélection
+COM et le handshake restent le parcours normal. Si la variante FTDI autorisée
+a fourni l'assistant local, le diagnostic code 28 propose « Installer le pilote
+FTDI ». L'assistant demande l'élévation et le consentement, puis prépare le
+pilote hors connexion. Physalyx reste sans élévation et actualise les ports
+après l'opération. Sans assistant local, le lien officiel FTDI reste disponible.
+
+FTDI-US a autorisé cette redistribution le 8 décembre 2026 pour le périmètre
+documenté. Sur le PC fixe sous Windows 11 x64, les essais hors connexion
+ont confirmé l'installation et la réparation de secours avec le spectrophotomètre.
+La phase FTDI a duré 1,939 s avec les pilotes présents, 26,613 s en première
+installation et 26,947 s via l'assistant lancé depuis Physalyx. Une validation
+matérielle sous Windows 10 x64 reste à effectuer. Voir
+[le dossier d'intégration FTDI](../packaging/installer/FTDI.md).
+
+La liste des ports est actualisée en arrière-plan dans le module visible
+lorsque le contrôleur est déconnecté. Il n'y a pas d'ouverture automatique
+du port. Le récapitulatif affiche les réglages demandés avant connexion
+(100/999, gain ×16, PWM 255 par défaut), puis les valeurs confirmées par le
+capteur. Le protocole transmet ATIME comme valeur de registre, sans soustraire
+une unité. Le calcul du temps d'intégration utilise toujours `ATIME + 1`.
+L'écart observé entre ATIME 99 et 100 reste inexpliqué. Les validations FTDI
+portent sur la communication USB et ne tranchent pas cette question.
+
 ## 8. Validation matérielle historique
 
 Le prototype fermé a réellement validé :

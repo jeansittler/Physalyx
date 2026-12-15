@@ -310,6 +310,20 @@ class UpdateTests(unittest.TestCase):
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_promotion_rejects_build_without_ftdi_evidence(self):
+        from scripts import prepare_release
+        from physalix import __version__
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            artifacts = root / "artifacts"
+            artifacts.mkdir()
+            (artifacts / f"Physalyx-Setup-{__version__}.exe").write_bytes(b"standard build")
+            destination = root / "public"
+            with self.assertRaises(FileNotFoundError):
+                prepare_release.promote_ftdi(root, destination, root / "signtool.exe", "0" * 64)
+            self.assertFalse(destination.exists())
+
     def test_installer_identity_and_settings(self):
         root = Path(__file__).resolve().parents[1]
         iss = (root / "packaging/installer/Physalix.iss").read_text(encoding="utf-8")
@@ -350,8 +364,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn("/Sphysalix=$innoSignCommand", build)
         self.assertLess(build.index("-FilePath $installer"),
                         build.index("Get-FileHash -LiteralPath $installer"))
-        self.assertLess(build.index("Get-FileHash -LiteralPath $installer"),
-                        build.index("scripts/prepare_release.py"))
+        self.assertNotIn("scripts/prepare_release.py", build)
         for expected in ("/fd SHA256", "/tr $TimestampUrl", "/td SHA256",
                          "verify /pa /all /v", "SignerCertificate.Thumbprint",
                          "TimeStamperCertificate"):
@@ -414,6 +427,8 @@ class ReleaseTests(unittest.TestCase):
                 self.assertFalse(raw.startswith(b"\xef\xbb\xbf"))
                 result = json.loads(raw.decode("utf-8"))
                 self.assertEqual(result["sha256"], hashlib.sha256(content).hexdigest())
+                self.assertEqual(result["size"], len(content))
+                self.assertEqual(result["installer_filename"], f"Physalyx-Setup-{__base_version__}.exe")
                 self.assertEqual(result["installer_url"], f"https://github.com/jeansittler/Physalix/releases/download/v{__base_version__}/Physalyx-Setup-{__base_version__}.exe")
                 versions = [entry["version"] for entry in result["changelog"]]
                 self.assertEqual(versions[-1], __base_version__)

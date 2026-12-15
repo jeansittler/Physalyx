@@ -152,6 +152,34 @@ Références : [chargeur et UAC Inno](https://jrsoftware.org/is6help/topic_secur
 [relance avec l'utilisateur d'origine](https://jrsoftware.org/ishelp/topic_runsection.htm),
 [processus externes PyInstaller](https://pyinstaller.org/en/stable/common-issues-and-pitfalls.html#launching-external-programs-from-the-frozen-application).
 
+## Préparation de 1.10.2
+
+Le candidat local signé doit utiliser `scripts/build_release.ps1` avec
+`-FtdiArchive`, le ZIP FTDI qualifié, CPython 3.12.10 x64, Inno Setup 6.7.3
+et SignTool. Le pipeline vérifie le ZIP, supervise une suite complète autorisée,
+reconstruit le bundle avec les métadonnées 1.10.2, contrôle la distribution et
+utilise la signature Certum externe et les deux passes Inno pour les composants
+FTDI. Le workflow GitHub sert aux builds non signés de développement.
+
+La préparation des assets publics s'effectue localement après le build FTDI.
+Passer l'instantané signé à `scripts/prepare_release.py --promote-ftdi`,
+avec `--expected-sha256` relevé en sortie du build, `--sign-tool` et
+`--artifacts` désignant un dossier neuf. Le script contrôle le rapport de tests,
+les preuves de distribution, la signature horodatée des composants et le SHA-256
+du candidat FTDI. Il copie les octets signés sous le nom public puis produit
+`update.json` et le fichier SHA-256 dans ce dossier local.
+
+Vérifier l'installateur signé sur un poste ou une VM de test avec un compte
+utilisateur habituel. Sur un profil propre, vérifier le choix du dossier suivi
+des conditions FTDI, l'option présélectionnée et le bouton « J'accepte ».
+Revenir sur la page, choisir le refus et vérifier que le journal Inno indique
+que la préparation FTDI est ignorée. Décocher le raccourci Bureau et vérifier
+son absence sur ce profil. Vérifier que « Lancer Physalyx » est coché et que
+Physalyx 1.10.2 s'ouvre. Un second parcours avec choix par défaut confirme la
+création du raccourci et l'acceptation FTDI. Les pilotes déjà présents suffisent
+pour ce parcours. La mise à jour réelle depuis 1.10.1 et la validation
+matérielle Windows 10 x64 restent à planifier.
+
 ## Commandes de release
 
 ### Validation de la préparation 1.1.2

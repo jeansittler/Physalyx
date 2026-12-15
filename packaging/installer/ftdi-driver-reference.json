@@ -1,0 +1,30 @@
+{
+  "component": "FTDI CDM VCP Desktop",
+  "publisher": "Future Technology Devices International Limited",
+  "version": "2.12.36.20",
+  "source_page": "https://ftdichip.com/drivers/vcp-drivers/",
+  "package_url": "https://ftdichip.com/wp-content/uploads/2025/03/CDM-v2.12.36.20-WHQL-Certified.zip",
+  "archive_sha256": "e8ebf401d06994183694d78e5855ed5ab026bdfa8c3d4e4ccde09ec238a0eaf1",
+  "archive_sha256_source": "Computed locally from the manually downloaded FTDI Desktop ZIP",
+  "vendor_published_sha256": null,
+  "licence_url": "https://ftdichip.com/driver-licence-terms-details/",
+  "original_licence_files": ["ftdibus.inf", "ftdiport.inf", "ftd2xx.h"],
+  "redistribution_confirmed": true,
+  "redistribution_authorization": {
+    "date": "2026-12-08",
+    "issuer": "FTDI-US Customer Support",
+    "archive_sha256": "e8ebf401d06994183694d78e5855ed5ab026bdfa8c3d4e4ccde09ec238a0eaf1",
+    "scope": "Unmodified CDM Desktop 2.12.36.20 x64 with Physalyx on Windows 10 and 11, including offline staging with explicit consent and appropriate administrator rights, for genuine FTDI components. Preserve licenses, copyrights, driver ranking and separation from GPL code."
+  },
+  "candidate_os": ["Windows 10 x64", "Windows 11 x64"],
+  "separate_arm64_candidate": "2.12.36.20A (Windows 11 ARM64)",
+  "target_usb_id": "USB\\VID_0403&PID_6001",
+  "expected_infs": ["ftdibus.inf", "ftdiport.inf"],
+  "catalog_signatures_verified": true,
+  "catalog_signer": "Microsoft Windows Hardware Compatibility Publisher",
+  "verified_catalog_members": {
+    "ftdibus.cat": ["ftdibus.inf", "amd64/ftdibus.sys"],
+    "ftdiport.cat": ["ftdiport.inf", "amd64/ftser2k.sys"]
+  },
+  "hardware_verified": false
+}

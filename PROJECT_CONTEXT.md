@@ -718,6 +718,11 @@ Ce mode a été utilisé avec succès pour Physalix 1.7.0 après des problèmes 
 visibilité du certificat SimplySign dans le SignTool lancé directement par Inno,
 puis à nouveau pour les distributions signées Physalix 1.8.0 et Physalyx 1.9.0.
 
+La variante expérimentale FTDI applique ce mécanisme en deux passes à
+l'assistant FTDI et à l'installateur principal, puis signe les exécutables
+assemblés depuis le processus de packaging. Le mode de reprise r2 vérifie
+les preuves existantes avant d'autoriser uniquement le packaging expérimental.
+
 Une release Windows est bloquée si le certificat SimplySign, sa clé privée,
 SignTool, la signature ou l'horodatage ne sont pas disponibles. L'authentification
 SimplySign reste interactive ; aucun OTP, PIN ni accès au compte n'est stocké.
@@ -892,6 +897,11 @@ Version applicative et publique actuelle :
 `1.10.1`
 
 Release stable et Latest : `v1.10.1`.
+Version source du candidat en préparation : `1.10.2`. La compilation et le
+checkpoint global de ce candidat restent à autoriser. Le bundle r4 1.10.1 sert de
+preuve historique. La version Windows et les notes intégrées de 1.10.2 exigent
+un nouveau bundle.
+
 
 Firmware Arduino :
 
@@ -1066,6 +1076,62 @@ conservés dans :
 Cette annexe distingue le fonctionnement confirmé, l'historique du prototype et les
 expérimentations non garanties. La maintenir lors d'un changement durable du module
 Spectrophotométrie sans alourdir inutilement le présent contexte principal.
+
+Le diagnostic USB de Windows est partagé avec Acquisition Arduino et signale
+notamment le code 28 d'une interface FTDI 0403:6001. L'incident du 8 décembre 2026
+sur Windows 11 a été résolu manuellement par le pilote officiel CDM 2.12.36.4.
+FTDI-US a autorisé par écrit le 8 décembre 2026 la redistribution du paquet
+VCP original avec Physalyx, dans le périmètre documenté. La variante Inno de
+validation FTDI reste explicite derrière `-FtdiArchive`. Elle fournit un
+assistant signé pour la réparation depuis les deux modules. Le paquet a été
+qualifié statiquement et les parcours ont été simulés. La compilation et les
+essais matériels Windows 10 et 11 x64 restent à autoriser et à réaliser.
+Voir `packaging/installer/FTDI.md`.
+
+L'essai matériel du 15 décembre 2026 a validé sur le PC fixe le gain ×16, la
+calibration, les mesures et la cinétique jusqu'à 180 minutes avec inhibition
+de la veille, ainsi que l'observation du code FTDI 28. Les journaux attribuent
+le retour du port à Windows Update dans cet essai. Le parcours révisé prépare
+les pilotes dans l'installateur principal après consentement et conserve la
+réparation depuis Physalyx. La prochaine publication doit intégrer FTDI. La
+génération du manifeste public reste bloquée en attendant la validation du
+nouvel installateur.
+
+Le deuxième essai FTDI hors connexion a préchargé les deux packages, mais le
+balayage PnPUtil a laissé le FT232R en erreur 28. Le parcours révisé associe
+le meilleur pilote par instance en erreur 28, vérifie le bus puis le port qui
+en dépend et regroupe le consentement sur une seule page. Les deux modules
+Arduino actualisent les ports en arrière-plan lorsqu'ils sont visibles et
+déconnectés.
+
+Le 15 décembre 2026, l'installateur expérimental Plug & Play issu de r4 a
+validé le parcours matériel sur le PC fixe, hors connexion. Le FT232R est
+passé du code 28 aux deux couches FTDI 2.12.36.20 en code 0, avec COM3 et
+fonctionnement du spectrophotomètre. Le périphérique est resté branché
+pendant l'installation. La phase FTDI a occupé environ 47,9 s dans le journal
+Inno. Le détail et les changements de packaging sont consignés dans
+`packaging/installer/FTDI.md`. Le bundle r4 signé est réutilisable pour une
+nouvelle compilation Inno autorisée qui ne change que le packaging.
+
+Les deux essais matériels de l'installateur FTDI optimisé corrigé ont réussi.
+Avec les deux pilotes déjà présents, la phase FTDI a duré 1 939 ms et COM3 est
+resté opérationnel. Hors connexion, la première installation a duré 26 613 ms,
+soit 21 279 ms de moins que r4. Le retour vers DISM, l'association des deux
+couches en code 0 et le retour de COM3 ont été confirmés. Le protocole de
+validation de l'assistant lancé depuis Physalyx figure dans
+`packaging/installer/FTDI.md`. Il a réussi hors connexion sur le PC fixe :
+FT232R initialement en code 28, installation des deux couches FTDI 2.12.36.20
+et retour de COM3. La phase de réparation a duré 26,947 s dans Inno. La
+confirmation matérielle sous Windows 10 x64 et l'explication de l'écart
+ATIME 99/100 restent ouvertes.
+
+Le pipeline utilise un Job Object Windows pour borner l'unique suite de release
+à 720 s, avec arrêt après 300 s sans test terminé et conservation du journal.
+Pour l'expérience FTDI sans commit, `scripts/prepare_validation_snapshot.py`
+exporte hors dépôt les fichiers suivis et les ajouts explicitement retenus,
+avec la fixture canonique lue dans HEAD. Le manifeste d'export enregistre les
+empreintes. Utiliser le Python officiel de `.venv-release-312` depuis cet
+espace isolé et conserver le workflow de release officiel pour la publication.
 
 ### Validations
 

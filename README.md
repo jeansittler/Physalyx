@@ -1,6 +1,6 @@
 # Physalyx
 
-[![Version](https://img.shields.io/badge/version-1.10.0-0B6FA4)](https://github.com/jeansittler/Physalyx/releases/latest)
+[![Version](https://img.shields.io/github/v/release/jeansittler/Physalyx?label=version)](https://github.com/jeansittler/Physalyx/releases/latest)
 [![Windows](https://img.shields.io/badge/plateforme-Windows-0078D4?logo=windows&logoColor=white)](https://github.com/jeansittler/Physalyx/releases/latest)
 [![Licence](https://img.shields.io/badge/licence-GPL--3.0-blue)](LICENSE)
 
@@ -25,7 +25,7 @@ Physalyx succède à **Physalix**. La mise à niveau depuis les installations ex
 - **Numérisation** — extraire les points d'une courbe depuis une image JPEG ou PNG après calibration des axes, avec détection assistée et corrections manuelles.
 - **Analyse d'images** — étalonner une photographie en distance ou en longueur d'onde, mesurer des écarts et analyser des profils d'intensité, notamment pour la diffraction, les interférences et les spectres.
 - **Acquisition Arduino** — mesurer des tensions avec une Arduino Uno, observer les signaux en temps réel, générer un échelon ou un signal carré et transférer les mesures vers Données et Graphique.
-- **Spectrophotométrie** — utiliser une Arduino Nano et un capteur AS7341 pour mesurer un spectre d'absorbance, réaliser une étude de Beer-Lambert ou suivre une cinétique.
+- **Spectrophotométrie** — utiliser une Arduino Nano et un capteur AS7341 pour mesurer un spectre d'absorbance, réaliser une étude de Beer-Lambert ou suivre une cinétique jusqu’à trois heures avec Physalyx 1.10.2. Le diagnostic USB de cette version aide aussi à installer le pilote FTDI lorsque Windows ne détecte pas le port.
 
 Les projets enregistrent le travail dans le format `.physalix` afin de pouvoir le reprendre ou l'échanger.
 

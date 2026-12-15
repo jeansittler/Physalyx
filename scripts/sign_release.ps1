@@ -45,11 +45,13 @@ $thumbprint = ($CertificateThumbprint -replace '\s', '').ToUpperInvariant()
 if ($thumbprint -notmatch '^[0-9A-F]{40}$') { throw 'CertificateThumbprint must be a SHA-1 certificate thumbprint (40 hexadecimal characters).' }
 if ($TimestampUrl -notmatch '^https?://') { throw 'An RFC 3161 timestamp server URL is required.' }
 $resolvedSignTool = Resolve-SignTool $SignTool
-$certificate = Get-Item -LiteralPath "Cert:\CurrentUser\My\$thumbprint" -ErrorAction SilentlyContinue
-if (-not $certificate) {
-    throw "Code-signing certificate $thumbprint is unavailable in Cert:\CurrentUser\My. Connect and authenticate SimplySign Desktop, then retry."
+if (-not $VerifyOnly -or $CheckOnly) {
+    $certificate = Get-Item -LiteralPath "Cert:\CurrentUser\My\$thumbprint" -ErrorAction SilentlyContinue
+    if (-not $certificate) {
+        throw "Code-signing certificate $thumbprint is unavailable in Cert:\CurrentUser\My. Connect and authenticate SimplySign Desktop, then retry."
+    }
+    if (-not $certificate.HasPrivateKey) { throw "Certificate $thumbprint has no accessible private key." }
 }
-if (-not $certificate.HasPrivateKey) { throw "Certificate $thumbprint has no accessible private key." }
 
 if ($CheckOnly) {
     Write-Host "Signing prerequisites ready: $resolvedSignTool"

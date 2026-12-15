@@ -78,7 +78,9 @@ from physalix.spectrophotometry_kinetics import (
     KineticExperiment,
     estimated_measurement_seconds,
 )
+from physalix.sleep_inhibition import SleepInhibitor
 from physalix.spectrophotometry_diagnostics import KineticDiagnosticJournal
+from physalix.ui.arduino_usb_status import ArduinoUsbStatus
 from physalix.ui.components import (
     ask_yes_no,
     label,
@@ -407,6 +409,7 @@ class SpectrophotometryTab(QWidget):
         diagnostic_root=None,
         firmware_flash=None,
         firmware_resource_loader=load_nano_resources,
+        sleep_inhibitor=None,
     ):
         super().__init__(parent)
         self.controller = controller or SpectrophotometrySerialController(self)
@@ -420,6 +423,7 @@ class SpectrophotometryTab(QWidget):
         self.data_tab = data_tab
         self.graph_workspace = graph_workspace
         self.show_graph = show_graph
+        self.sleep_inhibitor = sleep_inhibitor or SleepInhibitor()
         self.session_id: str | None = None
         self.applied_config: SpectroConfig | None = None
         self.dark_measurement: SpectroMeasurement | None = None
@@ -537,6 +541,10 @@ class SpectrophotometryTab(QWidget):
         update_popup_height(self.mode_combo)
         row.addWidget(self.mode_combo)
         connection_layout.addLayout(row)
+        self.usb_status = ArduinoUsbStatus()
+        self.usb_status.ports_changed.connect(self.refresh_ports)
+        self.usb_status.watch_ports(self._port_rows, self._apply_port_rows, self._can_watch_ports)
+        connection_layout.addWidget(self.usb_status)
         layout.addWidget(connection)
 
         self.main_splitter = QSplitter(Qt.Orientation.Horizontal)
@@ -614,9 +622,7 @@ class SpectrophotometryTab(QWidget):
             "muted",
         )
         calibration_layout.addWidget(self.workflow_label)
-        self.applied_values_label = QLabel(
-            "ATIME 100 · ASTEP 999 · gain 8× · PWM 255"
-        )
+        self.applied_values_label = QLabel()
         self.applied_values_label.setWordWrap(True)
         calibration_layout.addWidget(self.applied_values_label)
         settings_layout.addWidget(calibration_panel)
@@ -641,7 +647,7 @@ class SpectrophotometryTab(QWidget):
         for gain in AS7341Gain:
             text = gain.name.removeprefix("GAIN_").replace("_", ",").replace("X", "×")
             self.gain_combo.addItem(text, gain)
-        self.gain_combo.setCurrentIndex(self.gain_combo.findData(AS7341Gain.GAIN_8X))
+        self.gain_combo.setCurrentIndex(self.gain_combo.findData(AS7341Gain.GAIN_16X))
         configure_popup(self.gain_combo, 150)
         update_popup_height(self.gain_combo)
         self.pwm_spin = QSpinBox()
@@ -1111,7 +1117,7 @@ class SpectrophotometryTab(QWidget):
         configure_popup(self.kinetic_band_combo, 220)
         update_popup_height(self.kinetic_band_combo)
         self.kinetic_duration_spin = QSpinBox()
-        self.kinetic_duration_spin.setRange(1, 30)
+        self.kinetic_duration_spin.setRange(1, 180)
         self.kinetic_duration_spin.setValue(15)
         self.kinetic_duration_spin.setSuffix(" min")
         self.kinetic_interval_combo = PopupComboBox()
@@ -1135,12 +1141,17 @@ class SpectrophotometryTab(QWidget):
         self.kinetic_absorbance_label = QLabel("Absorbance actuelle : —")
         self.kinetic_wavelength_label = QLabel("Longueur d'onde : 630 nm (F7)")
         self.kinetic_state_label = label("Aucune expérience", "context")
+        self.kinetic_sleep_status = label(
+            "Mise en veille automatique désactivée pendant l'acquisition.", "muted"
+        )
+        self.kinetic_sleep_status.setVisible(False)
         for widget in (
             self.kinetic_elapsed_label,
             self.kinetic_count_label,
             self.kinetic_absorbance_label,
             self.kinetic_wavelength_label,
             self.kinetic_state_label,
+            self.kinetic_sleep_status,
         ):
             results_layout.addWidget(widget)
         results_layout.addWidget(
@@ -2193,6 +2204,8 @@ class SpectrophotometryTab(QWidget):
         self._kinetic_diagnostic_warning = None
         self._start_kinetic_diagnostic()
         self._kinetic_active = True
+        sleep_protected = self.sleep_inhibitor.acquire()
+        self.kinetic_sleep_status.setVisible(sleep_protected)
         self._kinetic_stopping = False
         self._kinetic_last_transferred_signature = None
         self.kinetic_duration_timer.start(duration_seconds * 1000)
@@ -2201,9 +2214,16 @@ class SpectrophotometryTab(QWidget):
         start_text = "Première mesure demandée…"
         if self._kinetic_diagnostic_warning:
             start_text += f" {self._kinetic_diagnostic_warning}"
+        if not sleep_protected and self.sleep_inhibitor.error:
+            start_text += " La mise en veille automatique n'a pas pu être inhibée."
         self.kinetic_action_status.setText(start_text)
         self._refresh_kinetic_ui()
         self._kinetic_due()
+        if not sleep_protected and self.sleep_inhibitor.error:
+            self.kinetic_action_status.setText(
+                "Acquisition démarrée, mais la mise en veille automatique "
+                "n'a pas pu être inhibée."
+            )
 
     def _kinetic_due(self):
         experiment = self.kinetic_experiment
@@ -2269,6 +2289,8 @@ class SpectrophotometryTab(QWidget):
         self.kinetic_duration_timer.stop()
         self.kinetic_clock_timer.stop()
         self._kinetic_active = False
+        self.sleep_inhibitor.release()
+        self.kinetic_sleep_status.setVisible(False)
         if self.kinetic_experiment is not None:
             self.kinetic_experiment.stopped_reason = text
         if (
@@ -2286,6 +2308,8 @@ class SpectrophotometryTab(QWidget):
         self._finish_kinetic(text)
 
     def _finish_kinetic(self, reason):
+        self.sleep_inhibitor.release()
+        self.kinetic_sleep_status.setVisible(False)
         self.kinetic_schedule_timer.stop()
         self.kinetic_duration_timer.stop()
         self.kinetic_clock_timer.stop()
@@ -2301,7 +2325,12 @@ class SpectrophotometryTab(QWidget):
 
     def _interrupt_kinetic(self, reason):
         if not self._kinetic_active and not self._kinetic_stopping:
+            self.sleep_inhibitor.release()
+            if hasattr(self, "kinetic_sleep_status"):
+                self.kinetic_sleep_status.setVisible(False)
             return
+        self.sleep_inhibitor.release()
+        self.kinetic_sleep_status.setVisible(False)
         self.kinetic_schedule_timer.stop()
         self.kinetic_duration_timer.stop()
         self.kinetic_clock_timer.stop()
@@ -2698,18 +2727,31 @@ class SpectrophotometryTab(QWidget):
             self.show_graph()
         return columns, graph
 
-    def refresh_ports(self):
+    def _can_watch_ports(self):
+        return (not self._closing and not self._flash_workflow_active
+                and not self._kinetic_active and not self._kinetic_stopping
+                and self.controller.state in (SpectroControllerState.DISCONNECTED, SpectroControllerState.ERROR))
+
+    def _port_rows(self):
+        return tuple((port.name, f"{port.name} — {port.description}" if port.description else port.name)
+                     for port in self.controller.available_ports())
+
+    def _apply_port_rows(self, rows):
         current = self.port_combo.currentData()
         self.port_combo.clear()
-        for port in self.controller.available_ports():
-            details = f" — {port.description}" if port.description else ""
-            self.port_combo.addItem(f"{port.name}{details}", port.name)
+        for name, text in rows:
+            self.port_combo.addItem(text, name)
         if current is not None:
             index = self.port_combo.findData(current)
             if index >= 0:
                 self.port_combo.setCurrentIndex(index)
         update_popup_height(self.port_combo)
         self._update_controls()
+
+    def refresh_ports(self):
+        rows = self._port_rows()
+        self._apply_port_rows(rows)
+        self.usb_status.refresh(name for name, _ in rows)
 
     def toggle_connection(self):
         if self.controller.state in (
@@ -2850,10 +2892,6 @@ class SpectrophotometryTab(QWidget):
         for widget in (self.atime_spin, self.astep_spin, self.gain_combo, self.pwm_spin):
             widget.blockSignals(False)
         self._configuration_dirty = False
-        self.applied_values_label.setText(
-            f"ATIME {applied.atime} · ASTEP {applied.astep} · "
-            f"gain {self._gain_text(applied.gain)} · PWM {applied.led_pwm}"
-        )
         self.measurement_status.setText("Capteur configuré. Mesurez le noir.")
         self._update_calibration_status()
         self._update_controls()
@@ -3449,6 +3487,14 @@ class SpectrophotometryTab(QWidget):
         self._update_controls()
 
     def _update_controls(self):
+        params = self.applied_config
+        if params is None:
+            summary = (f"ATIME {self.atime_spin.value()} · ASTEP {self.astep_spin.value()} · "
+                       f"gain {self._gain_text(self.gain_combo.currentData())} · PWM {self.pwm_spin.value()}")
+        else:
+            summary = (f"ATIME {params.atime} · ASTEP {params.astep} · "
+                       f"gain {self._gain_text(params.gain)} · PWM {params.led_pwm}")
+        self.applied_values_label.setText(summary)
         state = self.controller.state
         disconnected = state in (
             SpectroControllerState.DISCONNECTED,
@@ -3566,8 +3612,10 @@ class SpectrophotometryTab(QWidget):
     def shutdown(self):
         """Nettoyer timers, calibration et port lors d'une fermeture globale."""
 
+        self.usb_status.stop_watching()
         if self._closing:
             return
+        self.sleep_inhibitor.release()
         self._closing = True
         self.disconnect_timer.stop()
         self.kinetic_schedule_timer.stop()

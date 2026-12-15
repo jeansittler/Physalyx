@@ -28,6 +28,7 @@ from physalix.firmware_flash import (
     FirmwareCompatibility, FirmwareFlash, FlashErrorKind, compare_firmware,
 )
 from physalix.firmware_resources import FirmwareResourceError, load_uno_resources
+from physalix.ui.arduino_usb_status import ArduinoUsbStatus
 from physalix.ui.components import (WheelSafeComboBox, label, page_header,
                                     page_layout, panel, role)
 from physalix.ui.graph_series import PopupComboBox, configure_popup, update_popup_height
@@ -149,6 +150,10 @@ class AcquisitionTab(QWidget):
         connection_row.addWidget(self.refresh_button)
         connection_row.addWidget(self.connect_button)
         connection_layout.addLayout(connection_row)
+        self.usb_status = ArduinoUsbStatus()
+        self.usb_status.ports_changed.connect(self.refresh_ports)
+        self.usb_status.watch_ports(self._port_rows, self._apply_port_rows, self._can_watch_ports)
+        connection_layout.addWidget(self.usb_status)
         firmware_row = QHBoxLayout()
         firmware_row.setSpacing(LIGHT.related)
         firmware_row.addWidget(self.connection_status, 1)
@@ -429,21 +434,37 @@ class AcquisitionTab(QWidget):
         self.firmware_flash.failed.connect(self._flash_failed)
         self.firmware_flash.process_settled.connect(self._flash_process_settled)
 
-    def refresh_ports(self):
-        selected = self.port_combo.currentData()
-        self.port_combo.clear()
+    def _can_watch_ports(self):
+        return (self.controller.state in (AcquisitionState.DISCONNECTED, AcquisitionState.ERROR)
+                and not self._flash_workflow_active)
+
+    @staticmethod
+    def _port_rows():
+        rows = []
         for info in QSerialPortInfo.availablePorts():
             details = [info.portName()]
             if info.description():
                 details.append(info.description())
             if info.manufacturer():
                 details.append(info.manufacturer())
-            self.port_combo.addItem(" — ".join(details), info.portName())
+            rows.append((info.portName(), " — ".join(details)))
+        return tuple(rows)
+
+    def _apply_port_rows(self, rows):
+        selected = self.port_combo.currentData()
+        self.port_combo.clear()
+        for name, text in rows:
+            self.port_combo.addItem(text, name)
         if selected is not None:
             index = self.port_combo.findData(selected)
             if index >= 0:
                 self.port_combo.setCurrentIndex(index)
         self._update_firmware_offer()
+
+    def refresh_ports(self):
+        rows = self._port_rows()
+        self._apply_port_rows(rows)
+        self.usb_status.refresh(name for name, _ in rows)
 
     def toggle_connection(self):
         if self.controller.state in (AcquisitionState.DISCONNECTED, AcquisitionState.ERROR):
@@ -1180,6 +1201,7 @@ class AcquisitionTab(QWidget):
 
     def shutdown(self):
         """Arrêter raisonnablement puis libérer le port sans bloquer la fermeture."""
+        self.usb_status.stop_watching()
         self.plot_timer.stop()
         self._stop_flash_timers()
         self.firmware_flash.shutdown()

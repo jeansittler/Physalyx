@@ -25,12 +25,16 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 UsePreviousAppDir=yes
-UsePreviousTasks=yes
+UsePreviousTasks=no
 UninstallDisplayName=Physalyx
 UninstallDisplayIcon={app}\Physalyx.exe
 SetupIconFile=..\..\physalix\ui\resources\branding\icon_physalix.ico
 OutputDir={#ArtifactDir}
+#ifdef FtdiRepairFile
+OutputBaseFilename=Physalyx-Setup-FTDI-Validation-Auto-{#AppVersion}
+#else
 OutputBaseFilename=Physalyx-Setup-{#AppVersion}
+#endif
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -54,10 +58,16 @@ SignedUninstaller=no
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "Créer un raccourci sur le Bureau"; GroupDescription: "Raccourcis :"; Flags: unchecked
+Name: "desktopicon"; Description: "Créer un raccourci sur le Bureau"; GroupDescription: "Raccourcis :"
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+#ifdef FtdiRepairFile
+Source: "{#FtdiRepairFile}"; DestDir: "{commonpf64}\Physalyx FTDI"; Flags: ignoreversion; Check: IsX64OS
+Source: "{#FtdiStage}\ftdi-licence.txt"; Flags: dontcopy
+Source: "..\..\LICENSE"; DestDir: "{tmp}"; DestName: "physalyx-gpl.txt"; Flags: dontcopy
+Source: "{#FtdiStage}\payload\*"; DestDir: "{tmp}\PhysalyxFTDI"; Flags: recursesubdirs deleteafterinstall; Check: ShouldStageFtdi
+#endif
 
 [InstallDelete]
 ; Remove only known 1.8.x program artifacts. Never delete projects or user data.
@@ -70,6 +80,10 @@ Name: "{autoprograms}\Physalyx"; Filename: "{app}\Physalyx.exe"; WorkingDir: "{u
 Name: "{autodesktop}\Physalyx"; Filename: "{app}\Physalyx.exe"; WorkingDir: "{userdocs}"; Tasks: desktopicon; AppUserModelID: "Physalix.Physalix"
 
 [Registry]
+#ifdef FtdiRepairFile
+Root: HKLM64; Subkey: "Software\Physalyx\FtdiRepair"; ValueType: string; ValueName: "Path"; ValueData: "{commonpf64}\Physalyx FTDI\Physalyx-Ftdi-Repair.exe"; Flags: uninsdeletevalue; Check: IsX64OS
+Root: HKLM64; Subkey: "Software\Physalyx\FtdiRepair"; ValueType: string; ValueName: "SHA256"; ValueData: "{#FtdiRepairHash}"; Flags: uninsdeletevalue uninsdeletekeyifempty; Check: IsX64OS
+#endif
 Root: HKCR; Subkey: ".physalix"; ValueType: string; ValueName: ""; ValueData: "Physalix.Project"; Flags: uninsdeletevalue
 Root: HKCR; Subkey: ".physalyx"; ValueType: string; ValueName: ""; ValueData: "Physalix.Project"; Flags: uninsdeletevalue
 Root: HKCR; Subkey: "Physalix.Project"; ValueType: string; ValueName: ""; ValueData: "Projet Physalyx"; Flags: uninsdeletekey
@@ -81,3 +95,8 @@ Filename: "{app}\Physalyx.exe"; Description: "Lancer Physalyx"; WorkingDir: "{us
 
 ; Intentionally no wildcard InstallDelete/UninstallDelete: preserve personal files.
 ; The stable AppId reuses the installation and its uninstall log on upgrade.
+
+#ifdef FtdiRepairFile
+[Code]
+#include "ftdi-setup.iss"
+#endif

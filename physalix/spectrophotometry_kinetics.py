@@ -10,6 +10,7 @@ from physalix.spectrophotometry_protocol import SpectroConfig
 
 
 KINETIC_INTERVALS_SECONDS = (5, 10, 15, 30, 60)
+MAX_KINETIC_DURATION_SECONDS = 10_800
 
 
 def estimated_measurement_seconds(config: SpectroConfig) -> float:
@@ -61,8 +62,11 @@ class KineticExperiment:
             raise TypeError("calibration doit être un SpectroCalibration.")
         if not math.isfinite(self.start_monotonic):
             raise ValueError("L'origine temporelle doit être monotone et finie.")
-        if type(self.duration_seconds) is not int or not 60 <= self.duration_seconds <= 1800:
-            raise ValueError("La durée doit être comprise entre 1 et 30 minutes.")
+        if (
+            type(self.duration_seconds) is not int
+            or not 60 <= self.duration_seconds <= MAX_KINETIC_DURATION_SECONDS
+        ):
+            raise ValueError("La durée doit être comprise entre 1 et 180 minutes.")
         if self.interval_seconds not in KINETIC_INTERVALS_SECONDS:
             raise ValueError("L'intervalle cinétique n'est pas proposé.")
 

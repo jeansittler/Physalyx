@@ -112,6 +112,15 @@ class KineticExperimentTests(unittest.TestCase):
         self.assertIsNone(experiment.add_spectrum(spectrum, 70.001))
         self.assertEqual(experiment.points, [])
 
+    def test_duration_accepts_three_hours_but_rejects_more(self):
+        calibration = make_calibration()
+
+        experiment = KineticExperiment("long", calibration, 10.0, 10_800, 5)
+
+        self.assertEqual(experiment.duration_seconds, 10_800)
+        with self.assertRaisesRegex(ValueError, "180 minutes"):
+            KineticExperiment("too-long", calibration, 10.0, 10_860, 5)
+
 
 if __name__ == "__main__":
     unittest.main()

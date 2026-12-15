@@ -6,7 +6,9 @@ param(
     [string]$CertificateThumbprint = '',
     [string]$TimestampUrl = '',
     [string]$SignTool = '',
-    [switch]$AllowUnsigned
+    [switch]$AllowUnsigned,
+    [string]$FtdiArchive = '',
+    [switch]$ResumeValidatedFtdi
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -37,8 +39,30 @@ $signingArguments = @{
     TimestampUrl = $TimestampUrl
 }
 if ($SignTool) { $signingArguments.SignTool = $SignTool }
+$ftdiArchivePath = ''
+if ($FtdiArchive) {
+    if ($PackageOnly -or $AllowUnsigned -or -not $SignTool) {
+        throw 'FTDI requires a signed installer and an explicit -SignTool path.'
+    }
+    $ftdiArchivePath = (Resolve-Path -LiteralPath $FtdiArchive).ProviderPath
+}
+if ($ResumeValidatedFtdi) {
+    if (-not $ftdiArchivePath -or -not $Iscc) { throw 'Resume requires -FtdiArchive and -Iscc.' }
+    & $Python (Join-Path $PSScriptRoot 'verify_ftdi_resume.py')
+    if ($LASTEXITCODE -ne 0) { throw 'The previously validated FTDI bundle failed verification.' }
+    $evidence = Get-Content -Raw -LiteralPath (Join-Path $root 'artifacts\bundle-manifest.json') | ConvertFrom-Json
+    & "$PSScriptRoot\package_ftdi.ps1" -Python $Python -Iscc $Iscc -FtdiArchive $ftdiArchivePath `
+        -Bundle (Join-Path $root 'dist\Physalyx') -Version $evidence.version -SigningArguments $signingArguments
+    return
+}
 Push-Location $root
 try {
+    if ($FtdiArchive) {
+        & $Python -m scripts.prepare_ftdi_payload --check-redistribution
+        if ($LASTEXITCODE -ne 0) { throw 'FTDI redistribution is blocked.' }
+        & $Python scripts/verify_ftdi_archive.py $ftdiArchivePath
+        if ($LASTEXITCODE -ne 0) { throw 'FTDI archive validation failed.' }
+    }
     if ($AllowUnsigned) {
         Write-Warning 'Unsigned build explicitly requested. These artifacts are not release-ready.'
     } else {
@@ -67,7 +91,8 @@ try {
             Remove-Item -LiteralPath $target -Recurse -Force
         }
     }
-    Invoke-Logged $Python @('-m', 'unittest', 'discover', '-s', 'tests', '-v') 'artifacts/release-tests.log'
+    & $Python scripts/watch_release_tests.py 'artifacts/release-tests.log'
+    if ($LASTEXITCODE -ne 0) { throw 'Release tests did not complete successfully. See artifacts/release-tests.log.' }
     Write-Host 'Tests passed. Building Physalyx...'
     Invoke-Logged $Python @('-m', 'PyInstaller', '--clean', '--noconfirm', 'Physalix.spec') 'artifacts/release-build.log'
     $bundle = Join-Path $root 'dist\Physalyx'
@@ -91,6 +116,11 @@ try {
     }
     if (-not $Iscc) { throw 'Package verified, but Inno Setup 6 is missing. Install it from https://jrsoftware.org/isdl.php then rerun this script.' }
     $artifactDir = Join-Path $root 'artifacts'
+    if ($ftdiArchivePath) {
+        & "$PSScriptRoot\package_ftdi.ps1" -Python $Python -Iscc $Iscc -FtdiArchive $ftdiArchivePath `
+            -Bundle $bundle -Version $version -SigningArguments $signingArguments
+        return
+    }
     $installer = Join-Path $artifactDir "Physalyx-Setup-$version.exe"
     if (Test-Path -LiteralPath $installer) { Remove-Item -LiteralPath $installer -Force }
     $isccArguments = @("/DAppVersion=$version", "/DSourceDir=$bundle", "/DArtifactDir=$artifactDir")
@@ -110,12 +140,10 @@ try {
     }
     $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
     "$hash  Physalyx-Setup-$version.exe" | Set-Content -LiteralPath "$installer.sha256" -Encoding ascii
-    & $Python scripts/prepare_release.py
-    if ($LASTEXITCODE -ne 0) { throw 'Update manifest generation failed.' }
     Get-Item -LiteralPath $installer | Select-Object FullName, Length
     if ($AllowUnsigned) {
         Write-Warning "Unsigned build $version ready for testing only. Do not publish these artifacts."
     } else {
-        Write-Host "Signed release $version ready. No publication performed."
+        Write-Host "Signed development installer $version (without FTDI)."
     }
 } finally { Pop-Location }

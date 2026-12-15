@@ -148,5 +148,14 @@
     "notes": [
       "Correction d'un problème empêchant la recherche de mises à jour dans certains environnements Windows avec antivirus."
     ]
+  },
+  {
+    "version": "1.10.2",
+    "notes": [
+      "Spectrophotométrie : le gain est réglé à ×16 par défaut et le récapitulatif affiche les réglages demandés puis ceux confirmés par le capteur.",
+      "Les suivis de cinétique peuvent durer jusqu’à trois heures. Physalyx empêche la mise en veille automatique de Windows pendant la mesure.",
+      "Dans Acquisition Arduino et Spectrophotométrie, les ports disponibles s’actualisent automatiquement et le diagnostic USB aide à repérer un pilote manquant.",
+      "L’installateur Windows x64 peut préparer le pilote FTDI hors connexion après votre accord. Si le pilote manque, vous pouvez aussi le réparer depuis Physalyx."
+    ]
   }
 ]

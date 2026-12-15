@@ -59,58 +59,19 @@ Fonctionnalités principales existantes :
 
 ### Version publique
 
-**Physalyx 1.10.1**
+**Physalyx 1.10.2**, release stable et Latest publiée le 15 décembre 2026.
+Le tag annoté `v1.10.2` pointe sur le commit
+`bca69d48cb05df266fac71c164e1c65192238e92` de `main`.
 
-Commit de release :
+- [Release GitHub](https://github.com/jeansittler/Physalyx/releases/tag/v1.10.2)
+- `Physalyx-Setup-1.10.2.exe` signé Certum et horodaté RFC 3161.
+- Taille de l’installateur : 89 620 264 octets.
+- SHA-256 : `f55e4746b87928946737bc66e88ac71a2de22ad913c148f457fcac8266694278`.
+- Suite complète : 744/744 tests réussis en 512,922 secondes. Distribution et smoke test validés.
+- Installation réelle et mise à jour automatique de 1.10.1 vers 1.10.2 validées par Jean Sittler.
+- [physalyx.fr](https://physalyx.fr/) est opérationnel et son téléchargement pointe vers la release Latest.
 
-`1af4696e119ec998c604272809c44ae75af13ce0`
-
-Tag :
-
-`v1.10.1`
-
-Branche stable :
-
-`main`
-
-Release GitHub :
-
-`https://github.com/jeansittler/Physalyx/releases/tag/v1.10.1`
-
-Le tag annoté `v1.10.1` pointe exactement sur le commit de release ci-dessus.
-Physalyx 1.10.1 est la release stable et Latest sur GitHub. Son installation réelle,
-l'ouverture des projets historiques et la recherche de mises à jour depuis
-l'exécutable installé ont été validées sous Windows.
-Le dépôt GitHub existant a ensuite été renommé de `jeansittler/Physalix` vers
-`jeansittler/Physalyx` ; les anciennes URL GitHub redirigent vers le dépôt renommé.
-
-Assets publiés :
-- `Physalyx-Setup-1.10.1.exe`
-- `Physalyx-Setup-1.10.1.exe.sha256`
-- `update.json`
-
-Taille de l'installateur 1.10.1 : `87 180 592 octets`.
-
-SHA-256 de l’installateur 1.10.1 :
-
-`09c0a8f5d6dfba2969548d807bdb8c817694415a512813131917323f298e67ae`
-
-`update.json` public :
-- version `1.10.1`
-- `mandatory = false`
-- URL de l’installateur cohérente avec la release GitHub
-- SHA identique à celui de l’installateur
-- changelog cumulatif
-
-Validation de release : build PyInstaller `onedir`, contrôles de distribution et
-smoke test réussis. Les signatures Authenticode Certum avec horodatage RFC 3161 sont
-valides pour `Physalyx.exe`, le désinstalleur et l'installateur. La procédure
-`ExternalSignedUninstallerDir` a été utilisée avec succès. Les trois assets publics,
-leur SHA-256 et `update.json` ont été revérifiés. La migration manuelle réelle de
-Physalix 1.8.0 vers Physalyx 1.9.0 a été validée sur un portable Windows, et la mise
-à jour automatique réelle 1.8.0 vers 1.9.0 sur un PC fixe.
-La suite complète de 689 tests reste **NON VALIDÉE** ; les vérifications ciblées
-ne constituent pas une validation globale.
+Le développement et la publication de 1.10.2 sont terminés.
 
 Compatibilité impérative conservée malgré le changement de nom public : package
 Python `physalix`, format interne `Physalix`, extensions `.physalix` et `.physalyx`,
@@ -718,7 +679,7 @@ Ce mode a été utilisé avec succès pour Physalix 1.7.0 après des problèmes 
 visibilité du certificat SimplySign dans le SignTool lancé directement par Inno,
 puis à nouveau pour les distributions signées Physalix 1.8.0 et Physalyx 1.9.0.
 
-La variante expérimentale FTDI applique ce mécanisme en deux passes à
+La variante FTDI publiée applique ce mécanisme en deux passes à
 l'assistant FTDI et à l'installateur principal, puis signe les exécutables
 assemblés depuis le processus de packaging. Le mode de reprise r2 vérifie
 les preuves existantes avant d'autoriser uniquement le packaging expérimental.
@@ -746,14 +707,14 @@ Les ressources firmware nécessaires au runtime doivent être incluses :
 
 Le bundle publié contient les ressources Nano et Uno ainsi qu'AVRDUDE. Les
 contrôles de distribution, de signature et de publication publique ont réussi.
-Pour Physalyx 1.10.1, les trois assets publics sont
-`Physalyx-Setup-1.10.1.exe`, `Physalyx-Setup-1.10.1.exe.sha256` et `update.json`.
+La release 1.10.2 fournit l’installateur FTDI signé, son fichier SHA-256,
+`update.json`, le ZIP des sources tierces et l’archive source Qt séparée.
 
 ### Updater
 
 Le système de mise à jour utilise `update.json`.
 Le canal public `releases/latest/download/update.json` sert actuellement le manifeste
-1.10.1 avec `mandatory = false`. Le client valide les certificats et les noms d'hôtes,
+1.10.2 avec `mandatory = false`. Le client valide les certificats et les noms d'hôtes,
 suit uniquement les redirections HTTPS autorisées et applique des délais bornés.
 Son contexte TLS vérifié est créé sans activer le journal optionnel `SSLKEYLOGFILE` de
 l'environnement : certains antivirus y placent un périphérique propre au processus,
@@ -892,24 +853,10 @@ Après stabilisation définitive, la branche pourra éventuellement être suppri
 
 ## 16. Versioning
 
-Version applicative et publique actuelle :
-
-`1.10.1`
-
-Release stable et Latest : `v1.10.1`.
-Version source du candidat en préparation : `1.10.2`. La compilation et le
-checkpoint global de ce candidat restent à autoriser. Le bundle r4 1.10.1 sert de
-preuve historique. La version Windows et les notes intégrées de 1.10.2 exigent
-un nouveau bundle.
-
-Le candidat 1.10.2 signé a été validé sur le PC fixe. L'audit a vérifié les
-722 empreintes du bundle. Le dossier tiers lie libiconv, GCC et winpthread
-aux archives MSYS2 et les deux DLL OpenBLAS aux roues, recettes et commits
-correspondants. La DLL Universal CRT correspond au redistribuable x64 du
-SDK Microsoft identifié. Le vérificateur de conformité a validé le dossier
-local. Les deux archives de sources, conservées hors Git, sont destinées à
-la même page de publication que le binaire. Voir `RELEASE.md`.
-
+Version applicative et publique actuelle : `1.10.2`, tag stable et Latest `v1.10.2`.
+Les 31 fiches de conformité ont été validées. Réutiliser les archives et leurs
+preuves si les dépendances restent identiques. Limiter les futurs contrôles
+aux composants modifiés et aux empreintes des archives réutilisées. Voir `RELEASE.md`.
 
 Firmware Arduino :
 
@@ -1085,81 +1032,28 @@ Cette annexe distingue le fonctionnement confirmé, l'historique du prototype et
 expérimentations non garanties. La maintenir lors d'un changement durable du module
 Spectrophotométrie sans alourdir inutilement le présent contexte principal.
 
-Le diagnostic USB de Windows est partagé avec Acquisition Arduino et signale
-notamment le code 28 d'une interface FTDI 0403:6001. L'incident du 8 décembre 2026
-sur Windows 11 a été résolu manuellement par le pilote officiel CDM 2.12.36.4.
+### Fonctionnalités et validations de la release 1.10.2
+
+- Gain ×16 par défaut et cinétiques jusqu’à 180 minutes, avec inhibition
+  automatique de la veille système pendant les cinétiques.
+- Diagnostic USB partagé entre Acquisition et Spectrophotométrie et
+  actualisation automatique des ports COM.
+- Installation automatique hors connexion du pilote FTDI 2.12.36.20 après
+  consentement, réparation depuis Physalyx et préservation des pilotes compatibles.
+- Autorisation FTDI, raccourci Bureau et lancement final présélectionnés.
+  Le bouton « J’accepte » confirme le consentement au pilote, avec refus possible.
+
+Sur le PC fixe Windows 11, la spectrophotométrie, les cinétiques et l’inhibition
+de veille sont validées. Avec les pilotes compatibles déjà présents, la phase
+FTDI dure 1,939 s. La première installation hors connexion dure 26,613 s et
+la réparation depuis Physalyx hors connexion 26,947 s.
+
 FTDI-US a autorisé par écrit le 8 décembre 2026 la redistribution du paquet
-VCP original avec Physalyx, dans le périmètre documenté. La variante Inno de
-validation FTDI reste explicite derrière `-FtdiArchive`. Elle fournit un
-assistant signé pour la réparation depuis les deux modules. Le paquet a été
-qualifié statiquement et les parcours ont été simulés. La compilation et les
-essais matériels Windows 10 et 11 x64 restent à autoriser et à réaliser.
-Voir `packaging/installer/FTDI.md`.
+officiel non modifié. Détails et périmètre dans `packaging/installer/FTDI.md`.
 
-L'essai matériel du 15 décembre 2026 a validé sur le PC fixe le gain ×16, la
-calibration, les mesures et la cinétique jusqu'à 180 minutes avec inhibition
-de la veille, ainsi que l'observation du code FTDI 28. Les journaux attribuent
-le retour du port à Windows Update dans cet essai. Le parcours révisé prépare
-les pilotes dans l'installateur principal après consentement et conserve la
-réparation depuis Physalyx. La prochaine publication doit intégrer FTDI. La
-génération du manifeste public reste bloquée en attendant la validation du
-nouvel installateur.
-
-Le deuxième essai FTDI hors connexion a préchargé les deux packages, mais le
-balayage PnPUtil a laissé le FT232R en erreur 28. Le parcours révisé associe
-le meilleur pilote par instance en erreur 28, vérifie le bus puis le port qui
-en dépend et regroupe le consentement sur une seule page. Les deux modules
-Arduino actualisent les ports en arrière-plan lorsqu'ils sont visibles et
-déconnectés.
-
-Le 15 décembre 2026, l'installateur expérimental Plug & Play issu de r4 a
-validé le parcours matériel sur le PC fixe, hors connexion. Le FT232R est
-passé du code 28 aux deux couches FTDI 2.12.36.20 en code 0, avec COM3 et
-fonctionnement du spectrophotomètre. Le périphérique est resté branché
-pendant l'installation. La phase FTDI a occupé environ 47,9 s dans le journal
-Inno. Le détail et les changements de packaging sont consignés dans
-`packaging/installer/FTDI.md`. Le bundle r4 signé est réutilisable pour une
-nouvelle compilation Inno autorisée qui ne change que le packaging.
-
-Les deux essais matériels de l'installateur FTDI optimisé corrigé ont réussi.
-Avec les deux pilotes déjà présents, la phase FTDI a duré 1 939 ms et COM3 est
-resté opérationnel. Hors connexion, la première installation a duré 26 613 ms,
-soit 21 279 ms de moins que r4. Le retour vers DISM, l'association des deux
-couches en code 0 et le retour de COM3 ont été confirmés. Le protocole de
-validation de l'assistant lancé depuis Physalyx figure dans
-`packaging/installer/FTDI.md`. Il a réussi hors connexion sur le PC fixe :
-FT232R initialement en code 28, installation des deux couches FTDI 2.12.36.20
-et retour de COM3. La phase de réparation a duré 26,947 s dans Inno. La
-confirmation matérielle sous Windows 10 x64 et l'explication de l'écart
-ATIME 99/100 restent ouvertes.
-
-Le pipeline utilise un Job Object Windows pour borner l'unique suite de release
-à 720 s, avec arrêt après 300 s sans test terminé et conservation du journal.
-Pour l'expérience FTDI sans commit, `scripts/prepare_validation_snapshot.py`
-exporte hors dépôt les fichiers suivis et les ajouts explicitement retenus,
-avec la fixture canonique lue dans HEAD. Le manifeste d'export enregistre les
-empreintes. Utiliser le Python officiel de `.venv-release-312` depuis cet
-espace isolé et conserver le workflow de release officiel pour la publication.
-
-### Validations
-
-Validations conservées :
-
-- `615 tests` complets réussis avant la fusion ;
-- build PyInstaller avec firmware Nano validé ;
-- flash Nano réel validé ;
-- reconnexion et réutilisation du Nano après flash validées ;
-- validation visuelle utilisateur réussie.
-
-La release signée 1.6.0 intégrant Spectro est publiée et ses assets publics sont
-vérifiés. Le 16 octobre 2026, l'utilisateur a validé le module Spectrophotométrie
-1.6.0 sur son matériel réel Arduino Nano et capteur AS7341. La validation matérielle
-finale du module n'est donc plus en attente.
-
-Cette confirmation valide le fonctionnement matériel du module dans la release
-1.6.0. Elle ne constitue pas une validation pédagogique exhaustive de chaque
-expérience possible et ne permet pas d'inventer des mesures ou performances
-expérimentales qui n'ont pas été communiquées.
+Réserves non bloquantes : compatibilité matérielle FTDI sous Windows 10 à tester,
+écart d’affichage ATIME 99/100 inexpliqué et régularisation documentaire des
+anciennes releases à traiter séparément.
 
 ---
 
